@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bank Sampah Desa – Klasifikasi Sampah</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <h1>Bank Sampah Desa</h1>
+    <span id="status" class="pill pill-muted">memeriksa server…</span>
+  </div>
+  <nav>
+    <button class="tab" data-tab="setor">Setor Sampah</button>
+    <button class="tab" data-tab="riwayat">Riwayat</button>
+    <button class="tab" data-tab="dashboard">Dashboard</button>
+  </nav>
+</header>
+
+<div id="banner-dummy" class="banner banner-warn" hidden>
+  <strong>Mode DEMO:</strong> model asli belum dipasang, sehingga hasil klasifikasi <em>acak</em> dan tidak boleh dipakai untuk penilaian kinerja.
+</div>
+
+<main>
+  <!-- ============ SETOR ============ -->
+  <section id="tab-setor" class="panel" hidden>
+    <h2>Catat Setoran Baru</h2>
+    <form id="form-setor" class="card form-grid">
+      <label>Warga
+        <select id="in-warga" required></select>
+      </label>
+      <label>Berat (kg)
+        <input id="in-berat" type="number" min="0.1" max="500" step="0.1" required placeholder="mis. 2.5">
+      </label>
+      <label id="wrap-apikey" hidden>API key petugas
+        <input id="in-apikey" type="password" autocomplete="off" placeholder="diminta oleh server">
+      </label>
+      <label class="span-2"><span>Foto sampah (JPEG / PNG / WEBP, maks <span id="maks-mb">5</span> MB)</span>
+        <input id="in-foto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required>
+      </label>
+      <img id="preview" class="preview span-2" alt="Pratinjau foto" hidden>
+      <div class="span-2 actions">
+        <button id="btn-kirim" class="btn btn-primary" type="submit">Klasifikasikan &amp; Simpan</button>
+        <span id="msg-setor" class="msg" role="status"></span>
+      </div>
+    </form>
+    <div id="hasil"></div>
+  </section>
+
+  <!-- ============ RIWAYAT ============ -->
+  <section id="tab-riwayat" class="panel" hidden>
+    <h2>Riwayat Setoran</h2>
+    <div class="card toolbar">
+      <label>Filter warga
+        <select id="filter-warga"></select>
+      </label>
+      <span id="ringkas-riwayat" class="muted"></span>
+    </div>
+    <div class="card table-wrap">
+      <table id="tabel-riwayat">
+        <thead><tr><th>Waktu</th><th>Foto</th><th>Warga</th><th>Kelas</th><th>Confidence</th><th>Berat</th><th>Nilai</th><th>Status</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section id="tab-dashboard" class="panel" hidden>
+    <h2>Dashboard Pengelola</h2>
+    <div id="dash-kosong" class="card" hidden>Belum ada data. Jalankan <code>python -m app.seed</code> untuk data demo, atau catat setoran dari tab “Setor Sampah”.</div>
+    <div id="dash-isi" hidden>
+      <div class="cards" id="kartu"></div>
+      <div class="grid-2">
+        <div class="card"><h3>Berat sampah per bulan (kg)</h3><div id="chart-bulan"></div></div>
+        <div class="card"><h3 id="judul-donat">Komposisi bulan terbaru</h3><div id="chart-donat"></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><h3>Rekomendasi</h3><ul id="rekomendasi" class="rek"></ul></div>
+        <div class="card"><h3>Warga teraktif</h3><ol id="top-warga" class="top"></ol>
+          <h3 class="mt">Kualitas model</h3><dl id="kualitas" class="kv"></dl></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
