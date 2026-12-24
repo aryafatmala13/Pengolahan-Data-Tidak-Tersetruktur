@@ -10,3 +10,6 @@ models/*.h5
 .pytest_cache/
 .ipynb_checkpoints/
 .DS_Store
+.venv312/
+__pycache__/
+*.pyc
