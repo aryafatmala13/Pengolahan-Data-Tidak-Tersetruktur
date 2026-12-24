@@ -3,35 +3,28 @@
 Jalankan dengan:  streamlit run src/app.py
 Kebutuhan      :  streamlit (>= 1.39) dan Pillow. Tidak ada library lain.
 
-Cara mengganti model dummy dengan model asli
---------------------------------------------
-Seluruh aplikasi memanggil satu fungsi saja: ``prediksi(image)``. Fungsi itu kini menunjuk ke
-``predict_dummy``. Setelah model selesai dilatih, cukup ubah isi ``prediksi`` agar memanggil
-``model.predict()``, dengan KONTRAK KELUARAN yang sama:
-
-    (label: str, confidence: float 0-1, all_probs: dict[str, float])   # jumlah all_probs = 1
-
-Urutan kelas harus sama dengan urutan output model (lihat ``URUTAN_KELAS``).
+Halaman ini TIDAK memuat model sendiri. Klasifikasi, penyimpanan ke MongoDB, riwayat, dan statistik
+semuanya lewat REST API (jalankan dulu: ``uvicorn app.main:app``).
 """
 from __future__ import annotations
 
 import base64
-import hashlib
 import io
-import math
-import random
 from html import escape
 from pathlib import Path
 
 import streamlit as st
 from PIL import Image, ImageDraw, ImageOps
 
+import api
+import halaman
+
 # =============================================================================================
 # 1. DATA KELAS
 # =============================================================================================
 URUTAN_KELAS = ["plastik", "kertas", "logam", "kaca", "organik", "residu"]
 AMBANG_YAKIN = 0.70  # di bawah ini hasil dianggap kurang meyakinkan
-MODE_MODEL = "dummy"  # ubah menjadi "asli" saat model sungguhan dipasang
+MODE_MODEL = "asli"  # diisi otomatis dari GET /health
 
 # Foto slideshow hero (3 gambar). Isi dengan path lokal (mis. "assets/hero1.jpg", relatif terhadap
 # folder proyek atau folder src) ATAU URL https. Ganti kapan saja; gambar yang gagal dimuat
@@ -115,31 +108,6 @@ def teks_nilai(kelas: str) -> str:
     if harga > 0:
         return f"{rupiah(harga)} / kg"
     return "Jadi kompos" if kelas == "organik" else "Tidak bernilai jual"
-
-
-# =============================================================================================
-# 2. MODEL (DUMMY) - ganti isi `prediksi` bila model asli sudah siap
-# =============================================================================================
-def predict_dummy(image: Image.Image) -> tuple[str, float, dict[str, float]]:
-    """Prediksi PALSU yang deterministik per gambar (foto sama -> hasil sama).
-
-    Mengembalikan (label, confidence, all_probs). BUKAN hasil model sungguhan.
-    """
-    kecil = image.convert("RGB").resize((8, 8))
-    seed = int(hashlib.sha256(kecil.tobytes()).hexdigest()[:8], 16)
-    rng = random.Random(seed)
-    logit = [rng.gauss(0, 1) * 1.6 for _ in URUTAN_KELAS]
-    puncak = max(logit)
-    eksp = [math.exp(v - puncak) for v in logit]
-    total = sum(eksp)
-    probs = {k: e / total for k, e in zip(URUTAN_KELAS, eksp)}
-    label = max(probs, key=probs.get)
-    return label, probs[label], probs
-
-
-def prediksi(image: Image.Image) -> tuple[str, float, dict[str, float]]:
-    """Titik tunggal pemanggilan model. Ganti ke model.predict() nanti."""
-    return predict_dummy(image)
 
 
 # =============================================================================================
@@ -506,8 +474,14 @@ def tampil_hasil(hasil: dict) -> str:
     label, conf, probs = hasil["label"], hasil["conf"], hasil["probs"]
     info = INFO_KELAS[label]
 
+    dikoreksi = hasil.get("dikoreksi", False)
+    lencana = "Dikoreksi petugas" if dikoreksi else f"{persen(conf)} yakin"
+    nilai = teks_nilai(label)
+    if hasil["harga"] > 0:
+        nilai = f"{rupiah(hasil['nilai'])} ({hasil['berat']:g} kg)"
+
     peringatan = ""
-    if conf < AMBANG_YAKIN:
+    if conf < AMBANG_YAKIN and not dikoreksi:
         peringatan = html(f"""
         <div class="warn">{ikon('info', 20)}<div>Tingkat keyakinan di bawah {persen(AMBANG_YAKIN, 0)}.
         Coba foto ulang dengan cahaya lebih terang, satu jenis sampah saja, dan objek berada di tengah.</div></div>""")
@@ -527,7 +501,7 @@ def tampil_hasil(hasil: dict) -> str:
     if MODE_MODEL == "dummy":
         catatan = html(f"""
         <div class="demo-note">{ikon('info', 16)}<div>Mode demo: hasil ini dibuat secara acak dan belum berasal dari model
-        yang sudah dilatih. Estimasi nilai memakai harga contoh.</div></div>""")
+        yang sudah dilatih.</div></div>""")
 
     return html(f"""
     <div class="card">
@@ -535,12 +509,12 @@ def tampil_hasil(hasil: dict) -> str:
       <div class="res-top">
         <div class="res-name"><div class="res-ico">{ikon(label, 30)}</div>
           <div><small>Jenis sampah</small><h2>{info['nama']}</h2><em>{escape(info['grup'])}</em></div></div>
-        <div class="badge">{ikon('check', 18)}{persen(conf)} yakin</div>
+        <div class="badge">{ikon('check', 18)}{lencana}</div>
       </div>
       {peringatan}
       <div class="meta">
         <div><small>{ikon('flag', 14)}Status</small><b>{info['status']}</b></div>
-        <div><small>{ikon('coin', 14)}Estimasi Nilai</small><b>{teks_nilai(label)}</b></div>
+        <div><small>{ikon('coin', 14)}Estimasi Nilai</small><b>{nilai}</b></div>
       </div>
       <div class="tipbox">
         <div class="tiph">{ikon('tip', 18)}Saran Penanganan</div>
@@ -582,28 +556,59 @@ def tanda_berkas(berkas) -> tuple | None:
     return None if berkas is None else (berkas.name, berkas.size)
 
 
+def simpan_hasil(r: dict, tanda) -> None:
+    st.session_state.hasil = {
+        "id": r["id"], "label": r["kelas_final"], "conf": r["confidence"], "probs": r["probabilitas"],
+        "berat": r["berat_kg"], "harga": r["harga_per_kg"], "nilai": r["nilai_estimasi"],
+        "dikoreksi": r.get("kelas_koreksi") is not None, "tanda": tanda,
+    }
+
+
 def klasifikasi() -> None:
-    """Callback tombol: berjalan SEBELUM halaman digambar ulang, sehingga kategori aktif langsung ikut berubah."""
+    """Callback tombol: kirim foto ke POST /predict (hasil otomatis tersimpan di MongoDB)."""
     berkas = st.session_state.get("uploader")
     st.session_state.galat = None
     if berkas is None:
         return
     try:
-        label, conf, probs = prediksi(muat_gambar(berkas))
-    except ValueError as e:
+        muat_gambar(berkas)
+        r = api.klasifikasi(st.session_state.id_warga, st.session_state.berat,
+                            berkas.name, berkas.getvalue(), berkas.type)
+    except (ValueError, api.GalatAPI) as e:
         st.session_state.hasil = None
         st.session_state.galat = str(e)
         return
-    st.session_state.hasil = {"label": label, "conf": conf, "probs": probs, "tanda": tanda_berkas(berkas)}
+    simpan_hasil(r, tanda_berkas(berkas))
+
+
+def koreksi() -> None:
+    hasil = st.session_state.hasil
+    try:
+        simpan_hasil(api.koreksi(hasil["id"], st.session_state.label_benar), hasil["tanda"])
+        st.session_state.galat = None
+    except api.GalatAPI as e:
+        st.session_state.galat = str(e)
 
 
 def main() -> None:
+    global MODE_MODEL
     st.set_page_config(page_title="Bank Sampah Desa", page_icon=favicon(), layout="wide")
     st.markdown(CSS + '<div class="bg-blobs"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>',
                 unsafe_allow_html=True)
 
     st.session_state.setdefault("hasil", None)
     st.session_state.setdefault("galat", None)
+
+    try:
+        status = api.status()
+        warga = api.daftar_warga()
+        for h in api.harga():
+            INFO_KELAS[h["kelas"]]["harga"] = h["harga_per_kg"]
+    except api.GalatAPI as e:
+        st.error(str(e))
+        st.stop()
+    MODE_MODEL = "dummy" if status["mode_model"] == "dummy" else "asli"
+    nama_warga = {w["id_warga"]: w["nama"] for w in warga}
 
     # Hasil lama dibuang bila foto diganti atau dihapus
     berkas = st.session_state.get("uploader")
@@ -613,44 +618,59 @@ def main() -> None:
         st.session_state.galat = None
 
     st.markdown(tampil_topbar(), unsafe_allow_html=True)
-    st.markdown(tampil_hero(), unsafe_allow_html=True)
-    st.markdown(tampil_kategori(hasil["label"] if hasil else None), unsafe_allow_html=True)
+    tab_setor, tab_riwayat, tab_dashboard = st.tabs(["Setor Sampah", "Riwayat", "Dashboard"])
+    with tab_setor:
+        st.markdown(tampil_hero(), unsafe_allow_html=True)
+        st.markdown(tampil_kategori(hasil["label"] if hasil else None), unsafe_allow_html=True)
 
-    kiri, kanan = st.columns([1, 1.1], gap="large")
+        kiri, kanan = st.columns([1, 1.1], gap="large")
 
-    with kiri:
-        with st.container(key="card_kiri"):
-            st.markdown(html(f'<div class="card-head">{ikon("upload", 22)}Unggah Foto Sampah</div>'),
-                        unsafe_allow_html=True)
-            st.file_uploader("Foto sampah", type=["jpg", "jpeg", "png"], key="uploader",
-                             label_visibility="collapsed")
-            berkas = st.session_state.get("uploader")
+        with kiri:
+            with st.container(key="card_kiri"):
+                st.markdown(html(f'<div class="card-head">{ikon("upload", 22)}Unggah Foto Sampah</div>'),
+                            unsafe_allow_html=True)
+                st.file_uploader("Foto sampah", type=["jpg", "jpeg", "png"], key="uploader",
+                                 label_visibility="collapsed")
+                berkas = st.session_state.get("uploader")
 
-            if berkas is not None:
-                try:
-                    img = muat_gambar(berkas)
-                    st.markdown(html(f"""
-                    <img class="preview" src="{ke_data_uri(img)}" alt="Pratinjau foto sampah">
-                    <div class="fname">{escape(berkas.name)} \u00b7 {img.width}\u00d7{img.height} px</div>"""),
-                                unsafe_allow_html=True)
-                except ValueError as e:
-                    st.markdown(f'<div class="err">{escape(str(e))}</div>', unsafe_allow_html=True)
-                    berkas = None
+                if berkas is not None:
+                    try:
+                        img = muat_gambar(berkas)
+                        st.markdown(html(f"""
+                        <img class="preview" src="{ke_data_uri(img)}" alt="Pratinjau foto sampah">
+                        <div class="fname">{escape(berkas.name)} \u00b7 {img.width}\u00d7{img.height} px</div>"""),
+                                    unsafe_allow_html=True)
+                    except ValueError as e:
+                        st.markdown(f'<div class="err">{escape(str(e))}</div>', unsafe_allow_html=True)
+                        berkas = None
+                else:
+                    st.markdown(
+                        '<div class="hint">Format JPG, JPEG, atau PNG. Foto satu jenis sampah dengan cahaya cukup dan '
+                        'latar polos memberi hasil terbaik.</div>', unsafe_allow_html=True)
+
+                st.selectbox("Warga penyetor", list(nama_warga), key="id_warga",
+                             format_func=lambda i: f"{nama_warga[i]} ({i})")
+                st.number_input("Berat (kg)", min_value=0.1, max_value=500.0, value=1.0, step=0.1, key="berat")
+                st.button("Klasifikasi Sampah", type="primary", on_click=klasifikasi,
+                          disabled=berkas is None or not warga)
+                if not warga:
+                    st.info("Belum ada data warga. Jalankan: python -m app.seed")
+                if st.session_state.galat:
+                    st.markdown(f'<div class="err">{escape(st.session_state.galat)}</div>', unsafe_allow_html=True)
+
+        with kanan:
+            if st.session_state.hasil:
+                st.markdown(tampil_hasil(st.session_state.hasil), unsafe_allow_html=True)
+                st.selectbox("Label benar menurut petugas", URUTAN_KELAS, key="label_benar",
+                             index=URUTAN_KELAS.index(st.session_state.hasil["label"]),
+                             format_func=lambda k: INFO_KELAS[k]["nama"])
+                st.button("Simpan label", on_click=koreksi)
             else:
-                st.markdown(
-                    '<div class="hint">Format JPG, JPEG, atau PNG. Foto satu jenis sampah dengan cahaya cukup dan '
-                    'latar polos memberi hasil terbaik.</div>', unsafe_allow_html=True)
-
-            st.button("Klasifikasi Sampah", type="primary", on_click=klasifikasi,
-                      disabled=berkas is None)
-            if st.session_state.galat:
-                st.markdown(f'<div class="err">{escape(st.session_state.galat)}</div>', unsafe_allow_html=True)
-
-    with kanan:
-        if st.session_state.hasil:
-            st.markdown(tampil_hasil(st.session_state.hasil), unsafe_allow_html=True)
-        else:
-            st.markdown(tampil_kosong(berkas is not None), unsafe_allow_html=True)
+                st.markdown(tampil_kosong(berkas is not None), unsafe_allow_html=True)
+    with tab_riwayat:
+        halaman.riwayat(nama_warga, rupiah)
+    with tab_dashboard:
+        halaman.dashboard(rupiah)
 
     st.markdown('<div class="foot">Bank Sampah Desa \u00b7 Klasifikasi 6 kelas sampah</div>', unsafe_allow_html=True)
 
