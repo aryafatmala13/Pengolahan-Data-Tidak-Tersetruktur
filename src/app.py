@@ -393,6 +393,90 @@ header[data-testid="stHeader"],[data-testid="stHeader"]{background:transparent!i
   .prob{grid-template-columns:70px 1fr 50px;gap:9px;}
   .preview{max-height:260px;}
 }
+/* ===== Tab, form, tabel, dashboard (konsisten di semua tab) ===== */
+.stTabs [data-baseweb="tab-list"]{gap:6px;border-bottom:1px solid var(--line);padding:0 2px;background:transparent;}
+.stTabs [data-baseweb="tab"]{height:auto;padding:12px 18px;border-radius:12px 12px 0 0;background:transparent!important;
+  border:none!important;outline:none!important;box-shadow:none!important;color:var(--muted);transition:background .18s ease,color .18s ease;}
+.stTabs [data-baseweb="tab"] p,.stTabs [data-baseweb="tab"] [data-testid="stMarkdownContainer"] p{font-size:.95rem!important;font-weight:700!important;color:inherit!important;}
+.stTabs [data-baseweb="tab"]:hover{background:rgba(16,55,43,.07)!important;color:var(--forest);}
+.stTabs [data-baseweb="tab"][aria-selected="true"]{color:var(--forest);}
+.stTabs [data-baseweb="tab"]:focus,.stTabs [data-baseweb="tab"]:active{outline:none!important;box-shadow:none!important;border:none!important;}
+.stTabs [data-baseweb="tab"]:focus-visible{background:rgba(16,55,43,.1)!important;}
+.stTabs [data-baseweb="tab-highlight"]{background-color:var(--forest)!important;height:3px!important;border-radius:3px 3px 0 0;}
+.stTabs [data-baseweb="tab-border"]{display:none!important;}
+.stTabs [data-baseweb="tab-panel"]{padding-top:20px;}
+
+[data-testid="stWidgetLabel"] p{font-weight:700;font-size:.82rem;color:var(--forest);}
+[data-testid="stSelectbox"] [data-baseweb="select"]>div,[data-baseweb="select"]>div{background-color:#fff!important;border-radius:14px!important;border:1px solid var(--line)!important;background:#fff!important;min-height:46px;}
+[data-testid="stNumberInput"] [data-baseweb="input"]{border-radius:14px!important;border:1px solid var(--line)!important;background:#fff!important;overflow:hidden;}
+[data-testid="stNumberInput"] [data-baseweb="input"]>div{background:#fff!important;}
+[data-testid="stBaseButton-secondary"]{background:#fff!important;color:var(--forest)!important;border:1.5px solid var(--forest)!important;}
+[data-testid="stBaseButton-secondary"]:hover{background:var(--mint)!important;}
+.st-key-card_koreksi{background:var(--white);border-radius:24px;padding:18px 20px;border:1px solid var(--line);margin-top:14px;box-shadow:0 16px 34px -26px rgba(16,55,43,.5);}
+.st-key-card_koreksi [data-testid="stElementContainer"]{width:100%!important;}
+
+.st-key-bar_filter{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin-bottom:16px;box-shadow:0 14px 30px -26px rgba(16,55,43,.55);}
+.bar-info{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:46px;}
+.bar-info span{background:var(--mint);color:var(--forest);border-radius:999px;padding:7px 14px;font-size:.82rem;font-weight:700;}
+
+.sec-h{font-weight:800;font-size:1.02rem;color:var(--forest);margin:22px 2px 12px;letter-spacing:-.01em;}
+.st-key-kartu_grafik .sec-h{margin-top:0;}
+.st-key-kartu_grafik{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:18px 20px 12px;margin-top:16px;box-shadow:0 14px 30px -26px rgba(16,55,43,.55);}
+.st-key-kartu_grafik [data-testid="stElementContainer"]{width:100%!important;}
+.st-key-kartu_grafik [data-testid="stCaptionContainer"]{color:var(--muted);}
+
+[data-testid="stMetric"]{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:0 10px 24px -20px rgba(16,55,43,.6);}
+[data-testid="stMetricLabel"] p{color:var(--muted);font-weight:700;font-size:.8rem;}
+[data-testid="stMetricValue"]{color:var(--forest);font-weight:800;font-size:clamp(1.3rem,2.4vw,1.8rem);line-height:1.2;}
+[data-testid="stMetricValue"] div{white-space:normal;overflow:visible;text-overflow:clip;}
+
+.rek-list{display:grid;gap:12px;}
+.rek{display:flex;gap:12px;align-items:flex-start;background:var(--white);border:1px solid var(--line);border-left:4px solid var(--forest2);border-radius:14px;padding:14px 16px;font-size:.9rem;line-height:1.55;color:#2c4a3d;}
+.rek .ic{margin-top:2px;}
+.rek.peringatan{background:#fff8ea;border-color:#f3dcae;border-left-color:#e8a33a;color:#6b4300;}
+.rek.peringatan .ic{color:#c57f0e;}
+.rek.info{background:#eaf7f5;border-color:#c8e8e3;border-left-color:#2f9e8f;color:#134e46;}
+.rek.info .ic{color:#2f9e8f;}
+
+.tbl-card{background:var(--white);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 14px 30px -26px rgba(16,55,43,.55);}
+.tbl-scroll{overflow:auto;max-height:540px;}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:.86rem;}
+.tbl th{position:sticky;top:0;z-index:1;background:var(--mint2);color:#3b5a4c;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;font-weight:800;text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);white-space:nowrap;}
+.tbl td{padding:12px 16px;border-bottom:1px solid #edf5f0;color:var(--ink);white-space:nowrap;}
+.tbl tbody tr:last-child td{border-bottom:none;}
+.tbl tbody tr:hover td{background:#f5fbf8;}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums;}
+.tbl-kosong{padding:28px 16px;text-align:center;color:var(--muted);font-size:.88rem;font-weight:600;}
+.kb{display:inline-flex;align-items:center;gap:7px;padding:4px 12px 4px 10px;border-radius:999px;font-weight:700;font-size:.78rem;}
+.kb i{width:7px;height:7px;border-radius:50%;display:block;}
+.db{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:700;}
+.db.asli{background:#e3f4e8;color:#1f6a3a;}
+.db.contoh{background:transparent;color:#7a6a45;border:1px dashed #cdb98a;}
+
+/* Streamlit versi baru (komponen react-aria): selector setara untuk tab dan input */
+[role="tablist"]{gap:6px;border-bottom:1px solid var(--line);}
+[data-testid="stTab"]{height:auto;padding:12px 18px;border-radius:12px 12px 0 0;background:transparent!important;border:none!important;
+  outline:none!important;box-shadow:none!important;color:var(--muted);transition:background .18s ease,color .18s ease;cursor:pointer;}
+[data-testid="stTab"] p{font-size:.95rem!important;font-weight:700!important;color:inherit!important;}
+[data-testid="stTab"]:hover{background:rgba(16,55,43,.07)!important;color:var(--forest);}
+[data-testid="stTab"][aria-selected="true"]{color:var(--forest);}
+[data-testid="stTab"]:focus,[data-testid="stTab"]:focus-visible,[data-testid="stTab"][data-focus-visible]{outline:none!important;box-shadow:none!important;}
+[data-testid="stTab"]:focus-visible{background:rgba(16,55,43,.1)!important;}
+[data-testid="stTab"]>div[data-rac]:not([data-testid]){background:var(--forest)!important;height:3px!important;border-radius:3px 3px 0 0;}
+[data-testid="stSelectbox"] [role="group"],[data-testid="stNumberInputContainer"]{background:#fff!important;border:1px solid var(--line)!important;border-radius:14px!important;box-shadow:none!important;}
+[data-testid="stSelectbox"] input,[data-testid="stNumberInputField"]{background:transparent!important;}
+@media (max-width:600px){[data-testid="stTab"]{padding:10px 12px;}}
+
+@media (min-width:701px) and (max-width:900px){
+  .st-key-grid_metrik [data-testid="stHorizontalBlock"]{flex-wrap:wrap!important;gap:12px!important;}
+  .st-key-grid_metrik [data-testid="stColumn"]{flex:1 1 calc(50% - 12px)!important;min-width:calc(50% - 12px)!important;}
+}
+@media (max-width:600px){
+  .stTabs [data-baseweb="tab"]{padding:10px 12px;}
+  .st-key-bar_filter{padding:12px 14px;}
+  .tbl th,.tbl td{padding:10px 12px;}
+  .st-key-kartu_grafik{padding:14px 12px 10px;}
+}
 </style>
 """
 
@@ -661,10 +745,11 @@ def main() -> None:
         with kanan:
             if st.session_state.hasil:
                 st.markdown(tampil_hasil(st.session_state.hasil), unsafe_allow_html=True)
-                st.selectbox("Label benar menurut petugas", URUTAN_KELAS, key="label_benar",
-                             index=URUTAN_KELAS.index(st.session_state.hasil["label"]),
-                             format_func=lambda k: INFO_KELAS[k]["nama"])
-                st.button("Simpan label", on_click=koreksi)
+                with st.container(key="card_koreksi"):
+                    st.selectbox("Label benar menurut petugas", URUTAN_KELAS, key="label_benar",
+                                 index=URUTAN_KELAS.index(st.session_state.hasil["label"]),
+                                 format_func=lambda k: INFO_KELAS[k]["nama"])
+                    st.button("Simpan label", on_click=koreksi)
             else:
                 st.markdown(tampil_kosong(berkas is not None), unsafe_allow_html=True)
     with tab_riwayat:
