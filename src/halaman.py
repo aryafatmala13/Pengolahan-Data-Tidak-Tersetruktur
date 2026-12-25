@@ -47,8 +47,19 @@ def _badge_data(jenis: str) -> str:
     return f'<span class="db {"contoh" if jenis == "contoh" else "asli"}">{escape(jenis)}</span>'
 
 
-def _tabel(kolom: list, baris: list, rata_kanan: tuple = (), kosong: str = "Belum ada data.") -> str:
-    """Tabel HTML rapi. Setiap sel di ``baris`` adalah (teks_aman_html). Teks biasa harus sudah di-escape."""
+_IKON_FS = ('<svg class="ic fs-buka" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'
+            '<svg class="ic fs-tutup" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>')
+
+
+def _tabel(kolom: list, baris: list, rata_kanan: tuple = (), kosong: str = "Belum ada data.",
+           layar_penuh: str = "", judul: str = "") -> str:
+    """Tabel HTML rapi. Setiap sel di ``baris`` adalah teks yang sudah aman (di-escape) untuk HTML.
+
+    ``layar_penuh`` = id unik (mis. "riwayat") untuk menampilkan tombol maximize satu layar (murni CSS,
+    tanpa JavaScript). Kosongkan bila tidak diperlukan.
+    """
     if not baris:
         return f'<div class="tbl-card"><div class="tbl-kosong">{escape(kosong)}</div></div>'
     kepala = "".join(f'<th class="{"num" if k in rata_kanan else ""}">{escape(k)}</th>' for k in kolom)
@@ -56,13 +67,20 @@ def _tabel(kolom: list, baris: list, rata_kanan: tuple = (), kosong: str = "Belu
         "<tr>" + "".join(f'<td class="{"num" if k in rata_kanan else ""}">{sel}</td>' for k, sel in zip(kolom, b)) + "</tr>"
         for b in baris
     )
-    return (f'<div class="tbl-card"><div class="tbl-scroll"><table class="tbl"><thead><tr>{kepala}</tr></thead>'
+    bar = ""
+    if layar_penuh:
+        uid = "tfs-" + escape(layar_penuh)
+        bar = (f'<input type="checkbox" id="{uid}" class="tfs-cb">'
+               f'<div class="tbl-bar"><span>{escape(judul)}</span>'
+               f'<label for="{uid}" class="tfs-btn" title="Perbesar / kecilkan tabel">{_IKON_FS}'
+               f'<b class="fs-buka">Layar penuh</b><b class="fs-tutup">Tutup</b></label></div>')
+    return (f'<div class="tbl-card">{bar}<div class="tbl-scroll"><table class="tbl"><thead><tr>{kepala}</tr></thead>'
             f'<tbody>{isi}</tbody></table></div></div>')
 
 
 def riwayat(nama_warga: dict, rupiah) -> None:
     with st.container(key="bar_filter"):
-        kiri, kanan = st.columns([1, 2], vertical_alignment="bottom")
+        kiri, kanan = st.columns([1, 2])
         with kiri:
             pilih = st.selectbox("Filter warga", [""] + list(nama_warga), key="filter_warga",
                                  format_func=lambda i: nama_warga.get(i, "Semua warga"))
@@ -93,7 +111,8 @@ def riwayat(nama_warga: dict, rupiah) -> None:
             _badge_data("contoh" if d["mode_model"] == "seed" else "asli"),
         ])
     st.markdown(_tabel(kolom, baris, rata_kanan=("Confidence", "Berat (kg)", "Nilai"),
-                       kosong="Belum ada setoran untuk ditampilkan."), unsafe_allow_html=True)
+                       kosong="Belum ada setoran untuk ditampilkan.",
+                       layar_penuh="riwayat", judul=f"{len(baris)} baris"), unsafe_allow_html=True)
 
 
 def dashboard(rupiah) -> None:
