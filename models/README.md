@@ -187,4 +187,4 @@ tests/        pengujian otomatis
 
 - Satu foto dianggap berisi satu jenis sampah.
 - Model selalu memilih salah satu dari 6 kelas, termasuk untuk foto yang bukan sampah.
-- Harga per kg dan data warga hanya contoh.
+- Harga per kg dan data warga hanya contoh
